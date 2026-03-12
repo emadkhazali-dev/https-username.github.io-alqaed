@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام AlQaed المتكامل</title>
+    <style>
+        :root { --primary: #001f3f; --gold: #d4af37; --bg: #f4f4f4; --white: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); }
+        
+        /* شاشة تسجيل الدخول */
+        #login-page { display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .login-box { background: var(--primary); padding: 40px; border-radius: 15px; width: 350px; text-align: center; border: 1px solid var(--gold); }
+        .login-box h2 { color: var(--gold); }
+        .login-box input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; box-sizing: border-box; }
+        .btn-gold { background: var(--gold); color: var(--primary); border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+
+        /* لوحة التحكم */
+        #dashboard { display: none; padding: 20px; }
+        .sidebar { width: 250px; background: var(--primary); color: white; height: 100vh; position: fixed; right: 0; top: 0; padding-top: 20px; }
+        .main-content { margin-right: 270px; }
+        .stat-card { background: white; padding: 20px; border-radius: 10px; border-top: 5px solid var(--gold); text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; }
+        
+        /* الجداول والنماذج */
+        table { width: 100%; background: white; border-collapse: collapse; border-radius: 10px; overflow: hidden; }
+        th { background: var(--primary); color: var(--gold); padding: 15px; }
+        td { padding: 12px; border-bottom: 1px solid #eee; text-align: center; }
+        .form-section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #ddd; }
+        .whatsapp-btn { background: #25D366; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="login-page">
+    <div class="login-box">
+        <h2>AlQaed Login</h2>
+        <input type="email" id="userEmail" placeholder="البريد الإلكتروني">
+        <input type="password" id="userPass" placeholder="كلمة المرور">
+        <button class="btn-gold" onclick="handleLogin()">دخول</button>
+        <p id="error" style="color: red; display: none; font-size: 12px;">خطأ في البيانات!</p>
+    </div>
+</div>
+
+<div id="dashboard">
+    <div class="sidebar">
+        <h2 style="text-align: center; color: var(--gold);">AlQaed</h2>
+        <div style="padding: 20px; cursor: pointer;">🏠 الرئيسية</div>
+        <div style="padding: 20px; cursor: pointer;" onclick="printReport()">🖨️ طباعة التقرير</div>
+        <div style="padding: 20px; cursor: pointer; color: #ff4d4d;" onclick="location.reload()">🔒 خروج</div>
+    </div>
+
+    <div class="main-content">
+        <div style="background: #fff3cd; padding: 10px; border-radius: 5px; margin-bottom: 20px; border: 1px solid #ffeeba;">
+            ⚠️ تنبيه: نظام الأرشفة التلقائية يعمل كل <strong>خميس الساعة 8:00 مساءً</strong>.
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><h3>إجمالي الرحلات</h3><div id="total-trips" style="font-size: 24px; font-weight: bold;">0</div></div>
+            <div class="stat-card"><h3>العمولات المستحقة</h3><div id="total-comm" style="font-size: 24px; font-weight: bold;">0 JOD</div></div>
+            <div class="stat-card"><h3>صافي الكباتن</h3><div id="net-total" style="font-size: 24px; font-weight: bold;">0 JOD</div></div>
+        </div>
+
+        <div class="form-section">
+            <h3>إضافة رحلة جديدة</h3>
+            <input type="text" id="route" placeholder="المسار (مثلاً: عمان - إربد)" style="padding: 8px;">
+            <input type="number" id="price" placeholder="السعر" style="padding: 8px; width: 80px;">
+            <select id="type" style="padding: 8px;">
+                <option value="passenger">راكب</option>
+                <option value="order">طرد</option>
+            </select>
+            <button class="whatsapp-btn" onclick="addTrip()">إضافة وإرسال واتساب ➔</button>
+        </div>
+
+        <table id="tripsTable">
+            <thead>
+                <tr>
+                    <th>المسار</th>
+                    <th>السعر</th>
+                    <th>العمولة</th>
+                    <th>الصافي</th>
+                    <th>النوع</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    let tripsCount = 0;
+    let commSum = 0;
+    let netSum = 0;
+
+    function handleLogin() {
+        const email = document.getElementById('userEmail').value;
+        const pass = document.getElementById('userPass').value;
+        if(email === "admin@alqaed.com" && pass === "123") {
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            checkArchive();
+        } else {
+            document.getElementById('error').style.display = 'block';
+        }
+    }
+
+    function addTrip() {
+        const route = document.getElementById('route').value;
+        const price = parseFloat(document.getElementById('price').value);
+        const type = document.getElementById('type').value;
+        let comm = 0;
+
+        if (type === 'order' && price === 4) comm = 0.50;
+        else if (type === 'passenger' && price === 4) comm = 0;
+        else comm = price * 0.15;
+
+        const net = price - comm;
+        
+        // تحديث الجدول
+        const tbody = document.querySelector("#tripsTable tbody");
+        const row = `<tr><td>${route}</td><td>${price}</td><td>${comm.toFixed(2)}</td><td>${net.toFixed(2)}</td><td>${type === 'passenger' ? 'راكب' : 'طرد'}</td></tr>`;
+        tbody.innerHTML += row;
+
+        // تحديث الإحصائيات
+        tripsCount++;
+        commSum += comm;
+        netSum += net;
+        document.getElementById('total-trips').innerText = tripsCount;
+        document.getElementById('total-comm').innerText = commSum.toFixed(2) + " JOD";
+        document.getElementById('net-total').innerText = netSum.toFixed(2) + " JOD";
+
+        // إرسال واتساب
+        const msg = `*طلب جديد - AlQaed*%0A📍 المسار: ${route}%0A💰 السعر: ${price} JOD%0A✂️ العمولة: ${comm.toFixed(2)}%0A💵 الصافي: ${net.toFixed(2)}%0Aيرجى الرد بـ تم`;
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function checkArchive() {
+        setInterval(() => {
+            const now = new Date();
+            if(now.getDay() === 4 && now.getHours() >= 20) {
+                document.querySelector("#tripsTable tbody").innerHTML = "";
+                tripsCount = 0; commSum = 0; netSum = 0;
+                // تحديث الشاشة
+                document.querySelectorAll('.stat-card div').forEach(d => d.innerText = "0");
+            }
+        }, 60000);
+    }
+
+    function printReport() {
+        window.print();
+    }
+</script>
+
+</body>
+</html>
